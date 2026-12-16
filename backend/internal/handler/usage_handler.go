@@ -51,6 +51,7 @@ type UsageHandler struct {
 	opsService     *service.OpsService
 	settingService *service.SettingService
 	teamService    *service.TeamService
+	channelService *service.ChannelService
 }
 
 // NewUsageHandler creates a new UsageHandler
@@ -60,6 +61,7 @@ func NewUsageHandler(
 	opsService *service.OpsService,
 	settingService *service.SettingService,
 	teamService *service.TeamService,
+	channelService *service.ChannelService,
 ) *UsageHandler {
 	return &UsageHandler{
 		usageService:   usageService,
@@ -67,6 +69,7 @@ func NewUsageHandler(
 		opsService:     opsService,
 		settingService: settingService,
 		teamService:    teamService,
+		channelService: channelService,
 	}
 }
 
@@ -93,6 +96,40 @@ func containsUserID(userIDs []int64, userID int64) bool {
 		}
 	}
 	return false
+}
+
+// userUsageLogs 将使用记录转换为普通用户 DTO。对于所属渠道开启了
+// "向用户显示实际响应模型"的记录，额外填充 response_model。
+// 渠道开关一次性从渠道内存缓存中批量读取，不产生额外数据库查询。
+func (h *UsageHandler) userUsageLogs(c *gin.Context, records []service.UsageLog) []dto.UsageLog {
+	var exposed map[int64]bool
+	if h.channelService != nil && len(records) > 0 {
+		seen := make(map[int64]struct{}, 2)
+		ids := make([]int64, 0, 2)
+		for i := range records {
+			if records[i].ChannelID == nil {
+				continue
+			}
+			id := *records[i].ChannelID
+			if _, ok := seen[id]; ok {
+				continue
+			}
+			seen[id] = struct{}{}
+			ids = append(ids, id)
+		}
+		exposed = h.channelService.ResponseModelExposedChannels(c.Request.Context(), ids)
+	}
+
+	acceptLanguage := c.GetHeader("Accept-Language")
+	out := make([]dto.UsageLog, 0, len(records))
+	for i := range records {
+		item := dto.UsageLogFromService(&records[i]).Localized(acceptLanguage)
+		if records[i].ChannelID != nil && exposed[*records[i].ChannelID] {
+			item.ApplyResponseModel(&records[i])
+		}
+		out = append(out, *item)
+	}
+	return out
 }
 
 func (h *UsageHandler) parseUserUsageFilters(c *gin.Context, requireRange bool) (*userUsageFilters, bool) {
@@ -303,11 +340,7 @@ func (h *UsageHandler) List(c *gin.Context) {
 		return
 	}
 
-	out := make([]dto.UsageLog, 0, len(records))
-	for i := range records {
-		out = append(out, *dto.UsageLogFromService(&records[i]).Localized(c.GetHeader("Accept-Language")))
-	}
-	response.Paginated(c, out, result.Total, page, pageSize)
+	response.Paginated(c, h.userUsageLogs(c, records), result.Total, page, pageSize)
 }
 
 // ListErrors handles listing the current user's failed requests (redacted).
@@ -451,7 +484,7 @@ func (h *UsageHandler) GetByID(c *gin.Context) {
 		return
 	}
 
-	response.Success(c, dto.UsageLogFromService(record).Localized(c.GetHeader("Accept-Language")))
+	response.Success(c, &h.userUsageLogs(c, []service.UsageLog{*record})[0])
 }
 
 // Stats handles getting usage statistics
