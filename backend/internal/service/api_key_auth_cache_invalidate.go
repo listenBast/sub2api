@@ -14,7 +14,7 @@ func (s *APIKeyService) InvalidateAuthCacheByKey(ctx context.Context, key string
 // InvalidateAuthCacheByUserID 清除用户相关的 API Key 认证缓存
 // 允许 nil 接收者：计费链路通过接口断言调用，未注入 APIKeyService 时（typed nil）不得 panic。
 func (s *APIKeyService) InvalidateAuthCacheByUserID(ctx context.Context, userID int64) {
-	if s == nil || userID <= 0 {
+	if s == nil || s.apiKeyRepo == nil || userID <= 0 {
 		return
 	}
 	keys, err := s.apiKeyRepo.ListKeysByUserID(ctx, userID)
