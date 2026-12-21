@@ -70,3 +70,10 @@ func (w *clientErrorScrubWriter) Write(b []byte) (int, error) {
 func (w *clientErrorScrubWriter) WriteString(s string) (int, error) {
 	return w.Write([]byte(s))
 }
+
+// Unwrap exposes the wrapped writer so http.NewResponseController can reach
+// connection controls (SetReadDeadline/SetWriteDeadline/Flush/Hijack) through
+// the scrubbing layer, e.g. the /v1/files stalled-upload deadline.
+func (w *clientErrorScrubWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
+}
