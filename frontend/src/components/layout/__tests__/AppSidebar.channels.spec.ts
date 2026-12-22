@@ -18,7 +18,9 @@ vi.mock('@/stores', () => ({
   useAppStore: () => app,
   useAuthStore: () => auth,
   useOnboardingStore: () => ({}),
-  useAdminSettingsStore: () => ({ customMenuItems: [], fetch: vi.fn() })
+  useAdminSettingsStore: () => ({ customMenuItems: [], fetch: vi.fn() }),
+  // sub2api-custom: AppSidebar reads the fork's team store (team role navigation / role sync).
+  useTeamStore: () => ({ isManager: false, isMember: false, fetchContext: vi.fn().mockResolvedValue(undefined) })
 }))
 vi.mock('vue-router', () => ({
   useRoute: () => ({ path: '/admin/channels/monitor' }),
