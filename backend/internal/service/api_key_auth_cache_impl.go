@@ -16,7 +16,7 @@ import (
 
 // 注意（fork）：上游每次递增该版本号时，合并后需要保留 +100 的偏移，
 // 确保二开新增的 balance_mode / team_balance 字段总能触发快照重建。
-const apiKeyAuthSnapshotVersion = 128 // v28: group force_openai_ultrafast (OpenAI gateway reads it from ctx); +100 fork: api key balance_mode + user team_balance
+const apiKeyAuthSnapshotVersion = 129 // v29: group image_price_8k; +100 fork: api key balance_mode + user team_balance
 
 type apiKeyAuthCacheConfig struct {
 	l1Size        int
@@ -402,6 +402,7 @@ func (s *APIKeyService) snapshotFromAPIKey(ctx context.Context, apiKey *APIKey) 
 			ImagePrice1K:                    apiKey.Group.ImagePrice1K,
 			ImagePrice2K:                    apiKey.Group.ImagePrice2K,
 			ImagePrice4K:                    apiKey.Group.ImagePrice4K,
+			ImagePrice8K:                    apiKey.Group.ImagePrice8K,
 			VideoRateIndependent:            apiKey.Group.VideoRateIndependent,
 			VideoRateMultiplier:             apiKey.Group.VideoRateMultiplier,
 			VideoPrice480P:                  apiKey.Group.VideoPrice480P,
@@ -510,6 +511,7 @@ func (s *APIKeyService) snapshotToAPIKey(key string, snapshot *APIKeyAuthSnapsho
 			ImagePrice1K:                    snapshot.Group.ImagePrice1K,
 			ImagePrice2K:                    snapshot.Group.ImagePrice2K,
 			ImagePrice4K:                    snapshot.Group.ImagePrice4K,
+			ImagePrice8K:                    snapshot.Group.ImagePrice8K,
 			VideoRateIndependent:            snapshot.Group.VideoRateIndependent,
 			VideoRateMultiplier:             snapshot.Group.VideoRateMultiplier,
 			VideoPrice480P:                  snapshot.Group.VideoPrice480P,
